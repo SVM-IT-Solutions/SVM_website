@@ -573,14 +573,14 @@ export default function HealthcareWebsitePage() {
         id="healthcare-hero"
         className="relative overflow-hidden bg-gradient-to-br from-[#eef4ff] via-[#f5f9ff] to-[#e2ecff] pb-24 pt-32 lg:pb-28"
       >
-        {/* doctor at laptop: sits between the text and the form on desktop */}
+        {/* doctor at laptop: full-width background image */}
         <img
           src="/healthcare/hero-doctor-laptop.jpg"
           alt="Smiling doctor working on a laptop in a modern clinic"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[65%_center] opacity-30 lg:inset-auto lg:bottom-14 lg:left-[37%] lg:top-28 lg:w-[44%] lg:object-right lg:opacity-100 lg:[-webkit-mask-composite:source-in] lg:[mask-composite:intersect] lg:[mask-image:linear-gradient(to_right,transparent,black_22%,black_80%,transparent),linear-gradient(to_bottom,black_82%,transparent)]"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[65%_center] lg:object-[60%_30%]"
         />
-        {/* soft light overlay behind the text */}
-        <div className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(90deg,#eef4ff_0%,#eef4ff_30%,rgba(238,244,255,0.7)_40%,rgba(238,244,255,0)_50%)] lg:block" />
+        {/* light overlay over the whole image, a little stronger on the text side */}
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(238,244,255,0.82)_0%,rgba(238,244,255,0.6)_40%,rgba(238,244,255,0.25)_70%,rgba(15,42,107,0.15)_100%)]" />
         {/* darker band at the very top so the site's white header text stays readable */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#0b2a6b]/55 to-transparent" />
         {/* bottom wave */}
