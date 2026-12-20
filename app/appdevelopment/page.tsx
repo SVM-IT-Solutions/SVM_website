@@ -1,4 +1,5 @@
-import MobileDevelopmentPage from "@/components/appdevelopment";
+// Old design is kept in components/appdevelopment.tsx (switch the import back to restore it).
+import MobileDevelopmentPage from "@/components/mobile-app-development";
 
 // ✅ SEO metadata (works on server)
 export const metadata = {
