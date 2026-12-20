@@ -12,6 +12,7 @@ export default function Footer() {
   const footerLinks = {
     services: [
       { name: "Web Development", href: "/webdevelopment" },
+      { name: "Healthcare Websites", href: "/healthcare-website-development" },
       { name: "Mobile Apps", href: "/appdevelopment" },
       { name: "SEO Services", href: "/" },
       { name: "Digital Marketing", href: "/digital-marketing" },

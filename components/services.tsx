@@ -17,6 +17,7 @@ import {
   Shield,
   TrendingUp,
   Users,
+  HeartPulse,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -66,6 +67,24 @@ export default function ServicesPage() {
       ],
       link:"/webdevelopment",
       startingPrice: "$799",
+      image: "/service/website1.jpg",
+    },
+    {
+      icon: <HeartPulse className="h-12 w-12" />,
+      title: "Healthcare Website Development",
+      description:
+        "Professional websites for hospitals, clinics, doctors, dental and diagnostic centres that build patient trust and make appointment enquiries easy.",
+      features: [
+        "Online Appointment Requests",
+        "Doctor Profiles & Specialities",
+        "Mobile-Friendly Design",
+        "WhatsApp & Phone Support",
+        "SEO-Friendly Structure",
+        "Secure & Scalable",
+      ],
+      technologies: ["WordPress", "React", "Next.js", "Node.js", "MySQL"],
+      link:"/healthcare-website-development",
+      startingPrice: "$899",
       image: "/service/website1.jpg",
     },
     {

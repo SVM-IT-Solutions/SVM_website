@@ -22,6 +22,7 @@ export default function Navbar() {
 
   const services = [
     { name: "Web Development", href: "/webdevelopment" },
+    { name: "Healthcare Website Development", href: "/healthcare-website-development" },
     { name: "Mobile App Development", href: "/appdevelopment" },
     { name: "SEO Optimization", href: "/" },
     { name: "Digital Marketing", href: "/digital-marketing" },
