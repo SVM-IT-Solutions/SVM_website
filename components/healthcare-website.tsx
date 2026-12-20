@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ChangeEvent } from "react";
+import { useRef, useState, type FormEvent, type ChangeEvent } from "react";
 import Link from "next/link";
 import emailjs from "@emailjs/browser";
 import {
@@ -46,6 +46,7 @@ import {
 } from "lucide-react";
 import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
+import Turnstile, { verifyTurnstile, type TurnstileHandle } from "@/components/Turnstile";
 
 
 /* ------------------------------------------------------------------ */
@@ -411,7 +412,7 @@ const requirements = [
   "Healthcare Portal Development",
   "Website Maintenance",
 ];
-const budgets = ["Under $500", "$500 – $1,000", "$1,000 – $3,000", "$3,000+"];
+const budgets = ["Under ₹25,000", "₹25,000 – ₹50,000", "₹50,000 – ₹1,00,000", "₹1,00,000 – ₹3,00,000", "₹3,00,000+"];
 
 /* ------------------------------------------------------------------ */
 /* Pieces                                                               */
@@ -424,6 +425,8 @@ function ConsultationForm() {
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
   const [error, setError] = useState("");
+  const captchaRef = useRef<TurnstileHandle>(null);
+  const [captchaToken, setCaptchaToken] = useState("");
 
   const onChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -448,6 +451,12 @@ function ConsultationForm() {
 
     setSubmitting(true);
     setStatus("idle");
+    if (!(await verifyTurnstile(captchaToken))) {
+      setError("Please complete the security check and try again.");
+      captchaRef.current?.reset();
+      setSubmitting(false);
+      return;
+    }
     try {
       await emailjs.send(
         "service_cpimxvx",
@@ -458,7 +467,7 @@ function ConsultationForm() {
           phone: form.phone.trim(),
           company: form.businessType,
           service: `Healthcare Website - ${form.requirement}`,
-          budget: form.budget || "Not specified",
+          budget: form.budget,
           message: form.message.trim(),
         },
         "p9vpnTJbkTsiHCJi5"
@@ -471,6 +480,7 @@ function ConsultationForm() {
       setStatus("error");
     } finally {
       setSubmitting(false);
+      captchaRef.current?.reset();
     }
   };
 
@@ -492,7 +502,7 @@ function ConsultationForm() {
   );
 
   return (
-    <div id="consultation-form" className="rounded-xl bg-white p-6 shadow-[0_20px_60px_-15px_rgba(30,64,175,0.35)] ring-1 ring-slate-100">
+    <div id="consultation-form" className="rounded-xl bg-white p-6 md:p-7 shadow-[0_20px_60px_-15px_rgba(30,64,175,0.35)] ring-1 ring-slate-100">
       <h2 className="text-2xl font-bold leading-tight text-[#0f1f3d]">Let&apos;s Build Your Healthcare Website</h2>
       <p className="mt-2 text-sm text-gray-600">
         Tell us about your medical practice. Our team will discuss your requirements and suggest a suitable website
@@ -507,13 +517,19 @@ function ConsultationForm() {
         </div>
       ) : (
         <form onSubmit={onSubmit} className="mt-5 space-y-3" noValidate={false}>
-          <input name="name" value={form.name} onChange={onChange} required minLength={2} maxLength={80} placeholder="Full Name *" className={inputCls} />
-          <input name="email" type="email" value={form.email} onChange={onChange} required maxLength={120} placeholder="Work Email Address *" className={inputCls} />
-          <input name="phone" type="tel" value={form.phone} onChange={onChange} required maxLength={18} placeholder="Phone Number *" className={inputCls} />
-          {Select({ name: "businessType", value: form.businessType, placeholder: "Healthcare Business Type *", options: businessTypes })}
-          {Select({ name: "requirement", value: form.requirement, placeholder: "Website Requirement *", options: requirements })}
-          {Select({ name: "budget", value: form.budget, placeholder: "Estimated Budget (Optional)", options: budgets, required: false })}
-          <textarea name="message" value={form.message} onChange={onChange} required minLength={10} maxLength={2000} rows={3} placeholder="Project Details * — Tell us about your project..." className={inputCls} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input name="name" value={form.name} onChange={onChange} required minLength={2} maxLength={80} placeholder="Full Name *" className={inputCls} />
+            <input name="phone" type="tel" value={form.phone} onChange={onChange} required maxLength={18} placeholder="Phone Number *" className={inputCls} />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input name="email" type="email" value={form.email} onChange={onChange} required maxLength={120} placeholder="Work Email Address *" className={inputCls} />
+            {Select({ name: "businessType", value: form.businessType, placeholder: "Business Type *", options: businessTypes })}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {Select({ name: "requirement", value: form.requirement, placeholder: "Requirement *", options: requirements })}
+            {Select({ name: "budget", value: form.budget, placeholder: "Estimated Budget *", options: budgets })}
+          </div>
+          <textarea name="message" value={form.message} onChange={onChange} required minLength={10} maxLength={2000} rows={2} placeholder="Project Details * — Tell us about your project..." className={inputCls} />
 
           {/* Honeypot (hidden from people) */}
           <input name="website" value={form.website} onChange={onChange} tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
@@ -522,6 +538,8 @@ function ConsultationForm() {
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-blue-600" />
             I agree to be contacted by SVM IT Solution regarding this enquiry.
           </label>
+
+          <Turnstile ref={captchaRef} onVerify={setCaptchaToken} />
 
           {error && <p className="text-xs text-red-600">{error}</p>}
 
@@ -688,31 +706,32 @@ export default function HealthcareWebsitePage() {
       {/* ================= 1. HERO ================= */}
       <section
         id="healthcare-hero"
-        className="relative overflow-hidden bg-[#0a1f4d] pb-24 pt-32 lg:pb-28"
+        className="relative overflow-hidden bg-gradient-to-br from-[#eef4ff] via-[#f5f9ff] to-[#e2ecff] pb-24 pt-32 lg:pb-28"
       >
-        {/* background image + blue overlay (works with the site's transparent header) */}
+        {/* doctor at laptop: sits between the text and the form on desktop */}
         <img
-          src="/healthcare/hero-clinic-lobby.jpg"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          src="/healthcare/hero-doctor-laptop.jpg"
+          alt="Smiling doctor working on a laptop in a modern clinic"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[65%_center] opacity-30 lg:inset-auto lg:bottom-14 lg:left-[37%] lg:top-28 lg:w-[44%] lg:object-right lg:opacity-100 lg:[-webkit-mask-composite:source-in] lg:[mask-composite:intersect] lg:[mask-image:linear-gradient(to_right,transparent,black_22%,black_80%,transparent),linear-gradient(to_bottom,black_82%,transparent)]"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#071a44]/95 via-[#0b2f7a]/85 to-[#1d4ed8]/40" />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#071a44]/80 to-transparent" />
+        {/* soft light overlay behind the text */}
+        <div className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(90deg,#eef4ff_0%,#eef4ff_30%,rgba(238,244,255,0.7)_40%,rgba(238,244,255,0)_50%)] lg:block" />
+        {/* darker band at the very top so the site's white header text stays readable */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#0b2a6b]/55 to-transparent" />
         {/* bottom wave */}
         <svg className="absolute bottom-0 left-0 w-full text-white" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
           <path fill="currentColor" d="M0,60 C320,110 640,10 960,40 C1180,60 1320,80 1440,50 L1440,90 L0,90 Z" />
         </svg>
 
         <div className={`${wrap} relative grid items-start gap-10 lg:grid-cols-12`}>
-          <div className="pt-4 lg:col-span-7">
-            <span className="inline-block rounded-full border border-white/40 bg-white/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white backdrop-blur">
+          <div className="relative pt-4 lg:col-span-6 xl:col-span-5">
+            <span className="inline-block rounded-full border border-blue-300 bg-white/80 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#0f1f3d]">
               Digital Solutions for Healthcare Professionals
             </span>
-            <h1 className="mt-5 max-w-2xl text-4xl font-extrabold leading-[1.12] text-white md:text-[44px] xl:text-[52px]">
-              Healthcare Website Development That Builds <span className="text-sky-300">Patient Trust</span>
+            <h1 className="mt-5 text-4xl font-extrabold leading-[1.12] text-[#0f1f3d] md:text-[44px] xl:text-[50px]">
+              Healthcare Website Development That Builds <span className="text-blue-600">Patient Trust</span>
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-blue-50/90">
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-700">
               Give your hospital, clinic or medical practice a professional online presence with a website designed
               around patient needs. We create responsive, easy-to-navigate healthcare websites with essential features
               that help patients explore your services, find important information and request appointments.
@@ -720,28 +739,28 @@ export default function HealthcareWebsitePage() {
             <div className="mt-7 flex flex-wrap gap-4">
               <button
                 onClick={scrollToForm}
-                className="flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/40 transition hover:bg-blue-500"
+                className="flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition hover:bg-blue-700"
               >
                 Get Your Free Consultation <ArrowRight className="h-4 w-4" />
               </button>
               <a
                 href="#healthcare-services"
-                className="rounded-lg border border-white/70 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+                className="rounded-lg border border-blue-600 bg-white/70 px-6 py-3 text-sm font-semibold text-blue-700 transition hover:bg-white"
               >
                 Explore Our Solutions
               </a>
             </div>
-            <div className="mt-9 grid max-w-2xl grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="mt-9 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:w-[128%]">
               {trustPoints.map(({ icon: Icon, label }) => (
-                <div key={label} className="flex items-center gap-2 text-xs font-medium text-blue-50">
-                  <Icon className="h-7 w-7 shrink-0 text-sky-300" />
+                <div key={label} className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                  <Icon className="h-7 w-7 shrink-0 text-blue-600" />
                   <span>{label}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="lg:col-span-5 xl:col-span-4 xl:col-start-9">
+          <div className="relative lg:col-span-6 xl:col-span-5 xl:col-start-8">
             <ConsultationForm />
           </div>
         </div>

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect, ChangeEvent, FormEvent } from "react";
+import { useState, useEffect, useRef, ChangeEvent, FormEvent } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import emailjs from "@emailjs/browser";
+import Turnstile, { verifyTurnstile, type TurnstileHandle } from "@/components/Turnstile";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -120,6 +121,9 @@ export default function HomePage() {
     message: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const captchaRef = useRef<TurnstileHandle>(null);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaError, setCaptchaError] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
   const handleChange = (
@@ -152,6 +156,13 @@ export default function HomePage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setCaptchaError("");
+    if (!(await verifyTurnstile(captchaToken))) {
+      setCaptchaError("Please complete the security check and try again.");
+      captchaRef.current?.reset();
+      setIsSubmitting(false);
+      return;
+    }
 
     try {
       const result = await emailjs.send(
@@ -188,6 +199,7 @@ export default function HomePage() {
       console.error("EmailJS error:", error);
     } finally {
       setIsSubmitting(false);
+      captchaRef.current?.reset();
     }
   };
 
@@ -725,6 +737,11 @@ export default function HomePage() {
                           placeholder="Tell us about your project..."
                           className="w-full px-3 py-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-md text-white placeholder:text-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white/20 resize-none"
                         />
+                      </div>
+
+                      <div>
+                        <Turnstile ref={captchaRef} onVerify={setCaptchaToken} theme="dark" />
+                        {captchaError && <p className="mt-2 text-sm text-red-500">{captchaError}</p>}
                       </div>
 
                       <button

@@ -1,7 +1,7 @@
 // components/AutoModal.tsx
 "use client";
 
-import { useState, ChangeEvent, FormEvent, useEffect } from "react";
+import { useState, useRef, ChangeEvent, FormEvent, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Send } from "lucide-react";
 import emailjs from '@emailjs/browser';
+import Turnstile, { verifyTurnstile, type TurnstileHandle } from "@/components/Turnstile";
 
 
 const services = [
@@ -62,6 +63,9 @@ export default function AutoModal({ isOpen, onClose }: { isOpen: boolean; onClos
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const captchaRef = useRef<TurnstileHandle>(null);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaError, setCaptchaError] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
   // Prevent background scrolling when modal is open
@@ -102,6 +106,13 @@ export default function AutoModal({ isOpen, onClose }: { isOpen: boolean; onClos
   const handleSubmit = async (e: FormEvent) => {
   e.preventDefault();
   setIsSubmitting(true);
+  setCaptchaError("");
+  if (!(await verifyTurnstile(captchaToken))) {
+    setCaptchaError("Please complete the security check and try again.");
+    captchaRef.current?.reset();
+    setIsSubmitting(false);
+    return;
+  }
 
   try {
     const result = await emailjs.send(
@@ -139,6 +150,7 @@ export default function AutoModal({ isOpen, onClose }: { isOpen: boolean; onClos
     console.error("EmailJS error:", error);
   } finally {
     setIsSubmitting(false);
+    captchaRef.current?.reset();
   }
 };
 
@@ -288,6 +300,11 @@ export default function AutoModal({ isOpen, onClose }: { isOpen: boolean; onClos
                       placeholder="Tell us about your project requirements, goals, and timeline..."
                       className="w-full text-base min-h-[120px]"
                     />
+                  </div>
+
+                  <div>
+                    <Turnstile ref={captchaRef} onVerify={setCaptchaToken} theme="light" />
+                    {captchaError && <p className="mt-2 text-sm text-red-500">{captchaError}</p>}
                   </div>
 
                   <Button

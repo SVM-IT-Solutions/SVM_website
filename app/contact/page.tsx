@@ -2,7 +2,7 @@
 
 import type React from "react";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -24,6 +24,7 @@ import Image from "next/image";
 import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
 import emailjs from "@emailjs/browser";
+import Turnstile, { verifyTurnstile, type TurnstileHandle } from "@/components/Turnstile";
 import TechStack from "@/components/TechStack";
 
 const fadeInUp = {
@@ -52,6 +53,9 @@ export default function ContactPage() {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const captchaRef = useRef<TurnstileHandle>(null);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaError, setCaptchaError] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   const handleInputChange = (
@@ -68,6 +72,13 @@ export default function ContactPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setCaptchaError("");
+    if (!(await verifyTurnstile(captchaToken))) {
+      setCaptchaError("Please complete the security check and try again.");
+      captchaRef.current?.reset();
+      setIsSubmitting(false);
+      return;
+    }
 
     try {
       const result = await emailjs.send(
@@ -100,6 +111,7 @@ export default function ContactPage() {
       console.error("Failed to send email:", error);
     } finally {
       setIsSubmitting(false);
+      captchaRef.current?.reset();
     }
   };
 
@@ -393,6 +405,11 @@ export default function ContactPage() {
                         placeholder="Tell us about your project requirements, goals, and timeline..."
                         className="w-full"
                       />
+                    </div>
+
+                    <div>
+                      <Turnstile ref={captchaRef} onVerify={setCaptchaToken} theme="light" />
+                      {captchaError && <p className="mt-2 text-sm text-red-500">{captchaError}</p>}
                     </div>
 
                     <Button
